@@ -38,6 +38,13 @@ function statusKind(status: string) {
   return "other";
 }
 
+function exclusionDateKey(value: string) {
+  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (!match) return 0;
+  const [, day, month, year] = match;
+  return Number(year) * 10000 + Number(month) * 100 + Number(day);
+}
+
 export function ExcludedProductsClient() {
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,30 +111,36 @@ export function ExcludedProductsClient() {
   const filteredRows = useMemo(() => {
     const term = normalized(query);
     const skuTerms = multipleSkuTerms(query);
-    return (data?.rows || []).filter((row) => {
-      const matchesQuery =
-        !term ||
-        (skuTerms.length
-          ? [
-              row.productCode,
-              row.manufacturerCode,
-              row.barcode,
-              row.shopifyId,
-            ].some((value) => skuTerms.includes(normalized(value)))
-          : [
-              row.productCode,
-              row.manufacturerCode,
-              row.barcode,
-              row.description,
-              row.shopifyId,
-              row.shopifyError,
-            ].some((value) => normalized(value).includes(term)));
-      const matchesStatus =
-        status === "all" || statusKind(row.shopifyStatus) === status;
-      const matchesDate =
-        !date || row.exclusionDate === date.split("-").reverse().join("/");
-      return matchesQuery && matchesStatus && matchesDate;
-    });
+    return (data?.rows || [])
+      .filter((row) => {
+        const matchesQuery =
+          !term ||
+          (skuTerms.length
+            ? [
+                row.productCode,
+                row.manufacturerCode,
+                row.barcode,
+                row.shopifyId,
+              ].some((value) => skuTerms.includes(normalized(value)))
+            : [
+                row.productCode,
+                row.manufacturerCode,
+                row.barcode,
+                row.description,
+                row.shopifyId,
+                row.shopifyError,
+              ].some((value) => normalized(value).includes(term)));
+        const matchesStatus =
+          status === "all" || statusKind(row.shopifyStatus) === status;
+        const matchesDate =
+          !date || row.exclusionDate === date.split("-").reverse().join("/");
+        return matchesQuery && matchesStatus && matchesDate;
+      })
+      .reverse()
+      .sort(
+        (a, b) =>
+          exclusionDateKey(b.exclusionDate) - exclusionDateKey(a.exclusionDate),
+      );
   }, [data, query, status, date]);
 
   useEffect(() => {
