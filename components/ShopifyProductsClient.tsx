@@ -52,7 +52,6 @@ type Facets = {
 };
 type CatalogResponse = {
   products: ShopifyCatalogProduct[];
-  stockRetrievedAt?: string | null;
   page: number;
   perPage: number;
   total: number;
@@ -1404,10 +1403,6 @@ export function ShopifyProductsClient({
               <option value="positive">Com estoque</option><option value="blocked">Com bloqueio</option>
             </select>
           </label>
-          <span className="catalog-stock-source">
-            Estoque atual: {branch === "3" ? "Shopify" : "WinThor"}
-            {data?.stockRetrievedAt && ` · WinThor: ${new Date(data.stockRetrievedAt).toLocaleString("pt-BR")}`}
-          </span>
         </div>
         {automationMessage && (
           <div
