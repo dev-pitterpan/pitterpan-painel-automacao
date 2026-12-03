@@ -19,6 +19,12 @@ import {
   getShopifyProductSalesChannels,
   shopifyProductToCatalog,
 } from "@/lib/shopify-admin";
+import {
+  getWinthorStockSnapshot,
+  type StockBranch,
+  type StockFilter,
+  type StockView,
+} from "@/lib/winthor-stock";
 
 function validSyncToken(req: NextRequest) {
   const expected = String(process.env.SHOPIFY_CATALOG_SYNC_TOKEN || "").trim();
@@ -164,6 +170,21 @@ export async function GET(req: NextRequest) {
             { status: 404 },
           );
     }
+    const branch = (["1", "3", "4"].includes(params.get("branch") || "")
+      ? params.get("branch") : "3") as StockBranch;
+    const stockFilter = (["all", "zero", "positive", "blocked"].includes(params.get("stockFilter") || "")
+      ? params.get("stockFilter") : "all") as StockFilter;
+    const stockView = (["available", "blocked", "both"].includes(params.get("stockView") || "")
+      ? params.get("stockView") : "available") as StockView;
+    const needWinthor = branch !== "3" || stockView !== "available" || stockFilter === "blocked";
+    const snapshot = needWinthor ? await getWinthorStockSnapshot(branch) : null;
+    const stockSkus = snapshot && stockFilter !== "all" &&
+      (branch !== "3" || stockFilter === "blocked")
+      ? [...snapshot.bySku.entries()]
+          .filter(([, stock]) => stockFilter === "blocked" ? stock.blocked > 0
+            : stockFilter === "zero" ? stock.available === 0 : stock.available > 0)
+          .map(([sku]) => sku)
+      : undefined;
     const [result, facets] = await Promise.all([
       listShopifyCatalogProducts({
         query: params.get("q") || "",
@@ -174,6 +195,9 @@ export async function GET(req: NextRequest) {
         productType: params.get("productType") || "",
         winthorStatus: params.get("winthorStatus") || "",
         createdWithinDays: Number(params.get("createdWithinDays") || 0),
+        stockSkus,
+        shopifyInventoryFilter: branch === "3" && stockFilter === "zero" ? "zero"
+          : branch === "3" && stockFilter === "positive" ? "positive" : undefined,
         page: Number(params.get("page") || 1),
         perPage: Number(params.get("perPage") || 50),
         sort: (params.get("sort") || "updated") as
@@ -185,6 +209,17 @@ export async function GET(req: NextRequest) {
     ]);
     return NextResponse.json({
       ...result,
+      products: result.products.map((product) => {
+        const stock = snapshot?.bySku.get(product.sku);
+        return {
+          ...product,
+          branchStock: {
+            available: branch === "3" ? product.totalInventory : stock?.available ?? null,
+            blocked: stock?.blocked ?? null,
+          },
+        };
+      }),
+      stockRetrievedAt: snapshot?.retrievedAt || null,
       facets,
       permissions: { canEditProducts: user.role === "admin" },
     });

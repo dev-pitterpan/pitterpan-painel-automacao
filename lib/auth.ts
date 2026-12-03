@@ -76,6 +76,7 @@ export type ShopifyCatalogProduct = {
     inventoryQuantity: number;
   }>;
   totalInventory: number;
+  branchStock?: { available: number | null; blocked: number | null };
   priceMin: number;
   priceMax: number;
   shopifyCreatedAt: string;
@@ -635,6 +636,8 @@ export async function listShopifyCatalogProducts(input: {
   page?: number;
   perPage?: number;
   sort?: "updated" | "created" | "title" | "title_desc" | "inventory";
+  stockSkus?: string[];
+  shopifyInventoryFilter?: "zero" | "positive";
 }) {
   await ensureDatabase();
   const page = Math.max(1, Math.trunc(input.page || 1));
@@ -646,6 +649,14 @@ export async function listShopifyCatalogProducts(input: {
     .toUpperCase();
   const where: string[] = [];
   const params: unknown[] = [];
+  if (input.stockSkus) {
+    params.push(JSON.stringify(input.stockSkus));
+    where.push(`p.primary_sku IN (
+      SELECT jsonb_array_elements_text($${params.length}::jsonb)
+    )`);
+  }
+  if (input.shopifyInventoryFilter === "zero") where.push("p.total_inventory = 0");
+  if (input.shopifyInventoryFilter === "positive") where.push("p.total_inventory > 0");
   if (search) {
     if (skuTerms.length) {
       params.push(JSON.stringify(skuTerms));
