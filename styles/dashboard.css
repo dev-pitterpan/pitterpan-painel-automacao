@@ -371,6 +371,25 @@
   background: #f6f6f7;
   color: #202223;
 }
+.catalog-stock-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 13px 12px;
+  border-top: 1px solid #edf0f4;
+}
+.catalog-stock-source {
+  margin-left: auto;
+  color: #667085;
+  font-size: 10px;
+}
+@media (max-width: 700px) {
+  .catalog-stock-controls { align-items: stretch; }
+  .catalog-stock-controls .catalog-sort-select { flex: 1 1 140px; justify-content: space-between; }
+  .catalog-stock-controls .catalog-sort-select select { min-width: 0; max-width: 100%; }
+  .catalog-stock-source { flex-basis: 100%; margin-left: 0; }
+}
 .selected-products-actions {
   display: flex;
   align-items: center;

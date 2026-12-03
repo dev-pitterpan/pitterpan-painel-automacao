@@ -134,6 +134,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\sync-winthor-sta
 O script valida o arquivo e o cabeçalho `Código | Descrição` antes de enviar.
 Uma exportação vazia ou inválida não altera os status existentes.
 
+### Estoque por filial sem gravação no banco
+
+O painel mostra o estoque atual da filial 3 a partir da Shopify. Para as filiais
+1 e 4, e para o bloqueado das três filiais, consulta uma API local que lê
+`PCEST` no Oracle. A API mantém cada filial em memória por 5 minutos; o painel
+também reutiliza a resposta por até 5 minutos. Nenhuma tabela de estoque é
+criada no Prisma. Os filtros de quantidade são aplicados antes da paginação.
+
+No computador que alcança o Oracle, configure `WINTHOR_STOCK_API_TOKEN` no
+`.env.local` e execute `scripts/run-winthor-stock-api.ps1`. O serviço escuta
+somente `127.0.0.1:3877` por padrão. Exponha-o ao painel por uma conexão HTTPS
+protegida, sem abrir o Oracle diretamente à internet. Na Vercel, configure:
+
+- `WINTHOR_STOCK_API_URL`: endereço HTTPS da API local, sem `/snapshot`;
+- `WINTHOR_STOCK_API_TOKEN`: o mesmo segredo configurado no computador local.
+
+O endpoint é `GET /snapshot?branch=1|3|4`, autenticado com
+`Authorization: Bearer <segredo>`. Se a API estiver indisponível, a filial 3
+continua mostrando o estoque atual da Shopify; as consultas que precisam do
+WinThor mostram um erro claro.
+
 ---
 
 ## Correção de autenticação Google Sheets (JSON direto)

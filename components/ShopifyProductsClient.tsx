@@ -52,6 +52,7 @@ type Facets = {
 };
 type CatalogResponse = {
   products: ShopifyCatalogProduct[];
+  stockRetrievedAt?: string | null;
   page: number;
   perPage: number;
   total: number;
@@ -270,6 +271,9 @@ export function ShopifyProductsClient({
     recentOnly ? "created" : "updated",
   );
   const [createdWithinDays, setCreatedWithinDays] = useState(30);
+  const [branch, setBranch] = useState<"1" | "3" | "4">("3");
+  const [stockView, setStockView] = useState<"available" | "blocked" | "both">("available");
+  const [stockFilter, setStockFilter] = useState<"all" | "zero" | "positive" | "blocked">("all");
   const [page, setPage] = useState(1);
   const [selectedProducts, setSelectedProducts] = useState<
     Record<string, ShopifyCatalogProduct>
@@ -352,6 +356,9 @@ export function ShopifyProductsClient({
           perPage: skuTerms.length ? "500" : "50",
           sort,
           facets: facetsLoaded.current ? "0" : "1",
+          branch,
+          stockView,
+          stockFilter,
         });
         if (query) params.set("q", query);
         if (winthorOnly) params.set("winthorStatus", "FORA_DE_LINHA");
@@ -455,10 +462,10 @@ export function ShopifyProductsClient({
         }
       }
     },
-    [addNotification, createdWithinDays, filters, page, query, recentOnly, sort, winthorOnly],
+    [addNotification, branch, createdWithinDays, filters, page, query, recentOnly, sort, stockFilter, stockView, winthorOnly],
   );
   useEffect(() => void load(), [load]);
-  useEffect(() => setSelectedProducts({}), [filters, query, sort]);
+  useEffect(() => setSelectedProducts({}), [filters, query, sort, branch, stockFilter]);
   const visibleMissingSkus = useMemo(() => {
     const found = new Set(
       (data?.products || [])
@@ -1380,6 +1387,28 @@ export function ShopifyProductsClient({
             </details>
           </div>
         </div>
+        <div className="catalog-stock-controls" aria-label="Consulta de estoque">
+          <label className="catalog-sort-select"><span>Filial</span>
+            <select value={branch} onChange={(event) => { setData(null); setLoading(true); setBranch(event.target.value as "1" | "3" | "4"); setPage(1); }}>
+              <option value="1">Filial 1</option><option value="3">Filial 3</option><option value="4">Filial 4</option>
+            </select>
+          </label>
+          <label className="catalog-sort-select"><span>Mostrar</span>
+            <select value={stockView} onChange={(event) => { setData(null); setLoading(true); setStockView(event.target.value as "available" | "blocked" | "both"); }}>
+              <option value="available">Estoque atual</option><option value="blocked">Bloqueado</option><option value="both">Ambos</option>
+            </select>
+          </label>
+          <label className="catalog-sort-select"><span>Quantidade</span>
+            <select value={stockFilter} onChange={(event) => { setData(null); setLoading(true); setStockFilter(event.target.value as "all" | "zero" | "positive" | "blocked"); setPage(1); }}>
+              <option value="all">Todos</option><option value="zero">Estoque zerado</option>
+              <option value="positive">Com estoque</option><option value="blocked">Com bloqueio</option>
+            </select>
+          </label>
+          <span className="catalog-stock-source">
+            Estoque atual: {branch === "3" ? "Shopify" : "WinThor"}
+            {data?.stockRetrievedAt && ` · WinThor: ${new Date(data.stockRetrievedAt).toLocaleString("pt-BR")}`}
+          </span>
+        </div>
         {automationMessage && (
           <div
             className={`catalog-automation-message is-${automationMessage.tone}`}
@@ -1452,7 +1481,8 @@ export function ShopifyProductsClient({
                   {recentOnly && <th>Adicionado em</th>}
                   <th>Status Shopify</th>
                   <th>Status WinThor</th>
-                  <th>Estoque</th>
+                  {stockView !== "blocked" && <th>Estoque atual · F{branch}</th>}
+                  {stockView !== "available" && <th>Bloqueado · F{branch}</th>}
                   <th>SKU</th>
                   <th>Tipo de produto</th>
                   <th>Fabricante</th>
@@ -1554,14 +1584,14 @@ export function ShopifyProductsClient({
                           product.winthorStatus}
                       </span>
                     </td>
-                    <td
-                      className={
-                        product.totalInventory <= 0 ? "is-out-of-stock" : ""
-                      }
-                    >
-                      {product.totalInventory.toLocaleString("pt-BR")} em
-                      estoque
-                    </td>
+                    {stockView !== "blocked" && (
+                      <td className={product.branchStock?.available === 0 ? "is-out-of-stock" : ""}>
+                        {product.branchStock?.available == null ? "—" : product.branchStock.available.toLocaleString("pt-BR")}
+                      </td>
+                    )}
+                    {stockView !== "available" && (
+                      <td>{product.branchStock?.blocked == null ? "—" : product.branchStock.blocked.toLocaleString("pt-BR")}</td>
+                    )}
                     <td>{product.sku || "-"}</td>
                     <td>{product.productType || "-"}</td>
                     <td>{product.vendor || "-"}</td>
