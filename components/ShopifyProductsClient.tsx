@@ -245,6 +245,67 @@ function FilterPicker({
   );
 }
 
+function StockSelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const current = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+
+  return (
+    <div className="catalog-stock-select" ref={rootRef}>
+      <span className="catalog-stock-select-label">{label}</span>
+      <button
+        type="button"
+        className="catalog-stock-select-trigger"
+        aria-label={`${label}: ${current?.label || value}`}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => setOpen((previous) => !previous)}
+        onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+      >
+        <span>{current?.label || value}</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="catalog-stock-select-menu" role="listbox" aria-label={label}>
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={option.value === value ? "is-selected" : undefined}
+              onClick={() => { onChange(option.value); setOpen(false); }}
+              onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+            >
+              <span>{option.label}</span>
+              {option.value === value && <Check size={14} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ShopifyProductsClient({
   winthorOnly = false,
   recentOnly = false,
@@ -1387,22 +1448,9 @@ export function ShopifyProductsClient({
           </div>
         </div>
         <div className="catalog-stock-controls" aria-label="Consulta de estoque">
-          <label className="catalog-sort-select"><span>Filial</span>
-            <select value={branch} onChange={(event) => { setData(null); setLoading(true); setBranch(event.target.value as "1" | "3" | "4"); setPage(1); }}>
-              <option value="1">Filial 1</option><option value="3">Filial 3</option><option value="4">Filial 4</option>
-            </select>
-          </label>
-          <label className="catalog-sort-select"><span>Mostrar</span>
-            <select value={stockView} onChange={(event) => { setData(null); setLoading(true); setStockView(event.target.value as "available" | "blocked" | "both"); }}>
-              <option value="available">Estoque atual</option><option value="blocked">Bloqueado</option><option value="both">Ambos</option>
-            </select>
-          </label>
-          <label className="catalog-sort-select"><span>Quantidade</span>
-            <select value={stockFilter} onChange={(event) => { setData(null); setLoading(true); setStockFilter(event.target.value as "all" | "zero" | "positive" | "blocked"); setPage(1); }}>
-              <option value="all">Todos</option><option value="zero">Estoque zerado</option>
-              <option value="positive">Com estoque</option><option value="blocked">Com bloqueio</option>
-            </select>
-          </label>
+          <StockSelect label="Filial" value={branch} options={[{ value: "1", label: "Filial 1" }, { value: "3", label: "Filial 3" }, { value: "4", label: "Filial 4" }]} onChange={(next) => { setData(null); setLoading(true); setBranch(next); setPage(1); }} />
+          <StockSelect label="Mostrar" value={stockView} options={[{ value: "available", label: "Estoque atual" }, { value: "blocked", label: "Bloqueado" }, { value: "both", label: "Ambos" }]} onChange={(next) => { setData(null); setLoading(true); setStockView(next); }} />
+          <StockSelect label="Quantidade" value={stockFilter} options={[{ value: "all", label: "Todos" }, { value: "zero", label: "Estoque zerado" }, { value: "positive", label: "Com estoque" }, { value: "blocked", label: "Com bloqueio" }]} onChange={(next) => { setData(null); setLoading(true); setStockFilter(next); setPage(1); }} />
         </div>
         {automationMessage && (
           <div
