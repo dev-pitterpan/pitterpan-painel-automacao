@@ -381,9 +381,82 @@
 }
 @media (max-width: 700px) {
   .catalog-stock-controls { align-items: stretch; }
-  .catalog-stock-controls .catalog-sort-select { flex: 1 1 140px; justify-content: space-between; }
-  .catalog-stock-controls .catalog-sort-select select { min-width: 0; max-width: 100%; }
+  .catalog-stock-select { flex: 1 1 160px; }
+  .catalog-stock-select-trigger { flex: 1; min-width: 0; }
 }
+.shopify-products-workspace:has(.catalog-stock-select-menu) { overflow: visible; }
+.catalog-stock-controls:has(.catalog-stock-select-menu) { position: relative; z-index: 5; }
+.catalog-stock-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #667085;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.catalog-stock-select-trigger {
+  min-width: 110px;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 9px;
+  border: 1px solid #d6dce5;
+  border-radius: 7px;
+  background: #fff;
+  color: #202223;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalog-stock-select-trigger:hover,
+.catalog-stock-select-trigger[aria-expanded="true"] {
+  border-color: #7caaff;
+  background: #f8fbff;
+}
+.catalog-stock-select-trigger:focus-visible,
+.catalog-stock-select-menu button:focus-visible {
+  outline: 2px solid #246bdf;
+  outline-offset: 2px;
+}
+.catalog-stock-select-trigger svg { flex: 0 0 auto; transition: transform .15s ease; }
+.catalog-stock-select-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.catalog-stock-select-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  left: 0;
+  min-width: max(100%, 154px);
+  padding: 5px;
+  border: 1px solid #dce5f1;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(21, 42, 77, .16);
+}
+.catalog-stock-select-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #253352;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.catalog-stock-select-menu button:hover,
+.catalog-stock-select-menu button.is-selected {
+  background: #eaf2ff;
+  color: #1161d7;
+}
+.catalog-stock-select-menu button svg { flex: 0 0 auto; }
 .selected-products-actions {
   display: flex;
   align-items: center;
