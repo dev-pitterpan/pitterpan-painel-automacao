@@ -135,10 +135,12 @@ function FilterPicker({
   facets,
   filters,
   onChange,
+  onRemove,
 }: {
   facets?: Facets;
   filters: Partial<Record<FilterKey, string>>;
   onChange: (key: FilterKey, value: string) => void;
+  onRemove: (key: FilterKey) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<FilterKey | null>(null);
@@ -172,6 +174,14 @@ function FilterPicker({
       .toLocaleLowerCase("pt-BR")
       .includes(search.toLocaleLowerCase("pt-BR")),
   );
+  const selectOption = (value: string) => {
+    if (!kind) return;
+    if (filters[kind] === value) onRemove(kind);
+    else onChange(kind, value);
+    setOpen(false);
+    setKind(null);
+    setSearch("");
+  };
   return (
     <div className="catalog-filter-picker" ref={ref}>
       <button
@@ -214,6 +224,11 @@ function FilterPicker({
                   autoFocus
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    if (visible[0]) selectOption(visible[0]);
+                  }}
                   placeholder={`Pesquisar ${filterLabels[kind].toLowerCase()}`}
                 />
               </label>
@@ -222,11 +237,7 @@ function FilterPicker({
                   <button
                     type="button"
                     key={value}
-                    onClick={() => {
-                      onChange(kind, value);
-                      setOpen(false);
-                      setKind(null);
-                    }}
+                    onClick={() => selectOption(value)}
                   >
                     <span
                       className={`catalog-filter-checkbox ${filters[kind] === value ? "is-checked" : ""}`}
@@ -1244,6 +1255,7 @@ export function ShopifyProductsClient({
             facets={facets}
             filters={filters}
             onChange={setFilter}
+            onRemove={removeFilter}
           />
           <button
             className="catalog-columns-button"
